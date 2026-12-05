@@ -235,6 +235,20 @@ function includesTerm(text, term) {
   return text.includes(term)
 }
 
+// «botones» también busca «boton», y «listas», «lista».
+function termForms(term) {
+  if (term.length < 5 || !term.endsWith('s')) return [term]
+  const forms = [term, term.slice(0, -1)]
+  if (term.endsWith('es')) forms.push(term.slice(0, -2))
+  return forms
+}
+
+function termWeight(term, name, labels, summary) {
+  const forms = termForms(term)
+  const has = text => forms.some(form => includesTerm(text, form))
+  return has(name) ? 5 : has(labels) ? 3 : has(summary) ? 1 : 0
+}
+
 function categoryLabel(category) {
   return groups[category]?.[0] ?? category
 }
@@ -262,10 +276,7 @@ function createLibrary(snapshot) {
       if ((type && entry.type !== type) || (category && entry.category !== category)) continue
       let score = phrase && includesTerm(name, phrase) ? 8 : 0
       const matched = terms.every(term => {
-        const weight = includesTerm(name, term) ? 5
-          : includesTerm(labels, term) ? 3
-          : includesTerm(summary, term) ? 1
-          : 0
+        const weight = termWeight(term, name, labels, summary)
         score += weight
         return weight > 0
       })
